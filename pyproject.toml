@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mazeart"
+version = "0.1.0"
+description = "Генерація, розв'язування та стилізація лабіринтів"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "Pillow",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["mazeart*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
