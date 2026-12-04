@@ -48,3 +48,15 @@ class Maze:
     def has_wall(self, a: Cell, b: Cell) -> bool:
         dr, dc = b[0] - a[0], b[1] - a[1]
         return bool(self.walls[a[0], a[1], DIRECTIONS.index((dr, dc))])
+    def to_array(self) -> np.ndarray:
+        """Піксельне представлення: 1 = стіна, 0 = прохід.
+        Розмір (2*height+1, 2*width+1); клітинка (r, c) -> піксель (2r+1, 2c+1)."""
+        arr = np.ones((2 * self.height + 1, 2 * self.width + 1), dtype=np.uint8)
+        for r in range(self.height):
+            for c in range(self.width):
+                arr[2 * r + 1, 2 * c + 1] = 0
+                if not self.walls[r, c, 1]:      # немає східної стіни
+                    arr[2 * r + 1, 2 * c + 2] = 0
+                if not self.walls[r, c, 2]:      # немає південної стіни
+                    arr[2 * r + 2, 2 * c + 1] = 0
+        return arr

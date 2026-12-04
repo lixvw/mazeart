@@ -27,3 +27,23 @@ def test_solvers_agree():
     generate_kruskal(m, seed=3)
     lengths = {len(s(m).path) for s in SOLVERS}
     assert len(lengths) == 1
+
+def test_to_array_shape_and_borders():
+    m = Maze(5, 4)
+    generate_dfs(m, seed=1)
+    arr = m.to_array()
+    assert arr.shape == (2 * 4 + 1, 2 * 5 + 1)
+    assert arr[0].all() and arr[-1].all() and arr[:, 0].all() and arr[:, -1].all()
+
+
+def test_to_array_passages_count():
+    m = Maze(6, 6)
+    generate_prim(m, seed=2)
+    arr = m.to_array()
+    # 36 клітинок + 35 проходів (дерево) = 71 вільний піксель
+    assert int((arr == 0).sum()) == 36 + 35
+
+
+def test_package_import():
+    from mazeart.maze import Maze as M, generate_kruskal, solve_dijkstra
+    assert M is Maze
