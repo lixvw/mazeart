@@ -68,3 +68,34 @@ def solve_astar(maze: Maze) -> SolveResult:
                 heapq.heappush(heap, (ng + h(n), n))
     path = _reconstruct(came_from, end) if end in came_from else []
     return SolveResult(path, visited, len(visited), time.perf_counter() - t0)
+
+
+def solve_dijkstra(maze: Maze, cost=None) -> SolveResult:
+    """Дейкстра. cost: масив (height, width) з ціною входу в клітинку; за замовчуванням 1."""
+    t0 = time.perf_counter()
+    start, end = maze.start, maze.end
+
+    def step_cost(c: Cell) -> float:
+        return 1.0 if cost is None else float(cost[c])
+
+    came_from: dict = {start: None}
+    dist = {start: 0.0}
+    heap = [(0.0, start)]
+    done: set[Cell] = set()
+    visited: list[Cell] = []
+    while heap:
+        d, cell = heapq.heappop(heap)
+        if cell in done:
+            continue
+        done.add(cell)
+        visited.append(cell)
+        if cell == end:
+            break
+        for n in maze.open_neighbors(cell):
+            nd = d + step_cost(n)
+            if n not in dist or nd < dist[n]:
+                dist[n] = nd
+                came_from[n] = cell
+                heapq.heappush(heap, (nd, n))
+    path = _reconstruct(came_from, end) if end in came_from else []
+    return SolveResult(path, visited, len(visited), time.perf_counter() - t0)
