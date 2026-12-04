@@ -1,4 +1,7 @@
 from __future__ import annotations
+import heapq
+import time
+from collections import deque
 from dataclasses import dataclass, field
 from .grid import Maze, Cell
 
@@ -11,9 +14,57 @@ class SolveResult:
     elapsed: float = 0.0                                # секунди
 
 
+def _reconstruct(came_from: dict, end: Cell) -> list[Cell]:
+    path = [end]
+    while came_from[path[-1]] is not None:
+        path.append(came_from[path[-1]])
+    return path[::-1]
+
+
 def solve_bfs(maze: Maze) -> SolveResult:
-    raise NotImplementedError
+    t0 = time.perf_counter()
+    start, end = maze.start, maze.end
+    came_from: dict = {start: None}
+    queue = deque([start])
+    visited: list[Cell] = []
+    while queue:
+        cell = queue.popleft()
+        visited.append(cell)
+        if cell == end:
+            break
+        for n in maze.open_neighbors(cell):
+            if n not in came_from:
+                came_from[n] = cell
+                queue.append(n)
+    path = _reconstruct(came_from, end) if end in came_from else []
+    return SolveResult(path, visited, len(visited), time.perf_counter() - t0)
 
 
 def solve_astar(maze: Maze) -> SolveResult:
-    raise NotImplementedError
+    t0 = time.perf_counter()
+    start, end = maze.start, maze.end
+
+    def h(c: Cell) -> int:  # манхеттенська відстань
+        return abs(c[0] - end[0]) + abs(c[1] - end[1])
+
+    came_from: dict = {start: None}
+    g = {start: 0}
+    heap = [(h(start), start)]
+    closed: set[Cell] = set()
+    visited: list[Cell] = []
+    while heap:
+        _, cell = heapq.heappop(heap)
+        if cell in closed:
+            continue
+        closed.add(cell)
+        visited.append(cell)
+        if cell == end:
+            break
+        for n in maze.open_neighbors(cell):
+            ng = g[cell] + 1
+            if n not in g or ng < g[n]:
+                g[n] = ng
+                came_from[n] = cell
+                heapq.heappush(heap, (ng + h(n), n))
+    path = _reconstruct(came_from, end) if end in came_from else []
+    return SolveResult(path, visited, len(visited), time.perf_counter() - t0)
