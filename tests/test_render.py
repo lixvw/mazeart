@@ -1,6 +1,7 @@
 """Тести модуля mazeart.art.render."""
 import numpy as np
 import pytest
+from matplotlib.figure import Figure
 from PIL import Image
 
 from mazeart.maze import Maze, generate_dfs, solve_bfs
@@ -8,6 +9,7 @@ from mazeart.art.render import (
     array_to_image,
     save_png,
     draw_path,
+    render_poster,
     WALL_COLOR,
     PASSAGE_COLOR,
     PATH_START_COLOR,
@@ -127,3 +129,53 @@ def test_draw_path_rejects_non_adjacent_cells():
 def test_draw_path_rejects_out_of_bounds():
     with pytest.raises(ValueError):
         draw_path(np.ones((3, 3), dtype=np.uint8), [(5, 5)])
+
+
+# ---------- render_poster ----------
+
+def _all_text(fig):
+    """Склеює весь текст, який є на постері, в один рядок."""
+    return "\n".join(t.get_text() for t in fig.texts)
+
+
+def test_render_poster_returns_figure():
+    maze, _ = _solved_maze()
+    fig = render_poster(maze, solve_bfs(maze))
+    assert isinstance(fig, Figure)
+
+
+def test_render_poster_saves_file_with_expected_size(tmp_path):
+    maze, _ = _solved_maze()
+    out = tmp_path / "posters" / "poster.png"
+    render_poster(maze, solve_bfs(maze), filename=out, dpi=50)
+    assert out.exists()
+    # Полотно 8x10 дюймів при 50 dpi дає 400x500 пікселів
+    assert Image.open(out).size == (400, 500)
+
+
+def test_render_poster_works_without_result():
+    maze, _ = _solved_maze()
+    fig = render_poster(maze)
+    assert "Довжина шляху" not in _all_text(fig)
+
+
+def test_render_poster_contains_title_and_size():
+    maze, _ = _solved_maze(width=8, height=6)
+    fig = render_poster(maze, title="Мій лабіринт")
+    text = _all_text(fig)
+    assert "Мій лабіринт" in text
+    assert "8×6" in text
+
+
+def test_render_poster_contains_stats():
+    maze, _ = _solved_maze()
+    result = solve_bfs(maze)
+    text = _all_text(render_poster(maze, result))
+    assert f"Довжина шляху: {len(result.path)}" in text
+    assert f"Кроків: {result.steps}" in text
+
+
+def test_render_poster_rejects_bad_scale():
+    maze, _ = _solved_maze()
+    with pytest.raises(ValueError):
+        render_poster(maze, scale=0)

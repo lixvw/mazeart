@@ -1,10 +1,13 @@
-"""Малювання лабіринтів у зображення (Pillow + numpy)."""
+"""Малювання лабіринтів у зображення (Pillow + numpy + matplotlib)."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import numpy as np
+from matplotlib.figure import Figure
 from PIL import Image
+
+from mazeart.maze import Maze, SolveResult
 
 Cell = tuple[int, int]  # (рядок, стовпець), як у mazeart.maze
 
@@ -13,6 +16,9 @@ WALL_COLOR = (25, 25, 40)         # темно-синя стіна
 PASSAGE_COLOR = (245, 245, 235)   # світло-кремовий прохід
 PATH_START_COLOR = (255, 90, 60)  # початок шляху: червоно-помаранчевий
 PATH_END_COLOR = (60, 120, 255)   # кінець шляху: синій
+
+POSTER_BG = "#faf7f0"    # теплий кремовий фон постера
+POSTER_TEXT = "#1a1a2e"  # темно-синій колір тексту
 
 
 def array_to_image(
@@ -111,3 +117,59 @@ def draw_path(
 
     big = np.repeat(np.repeat(rgb, scale, axis=0), scale, axis=1)
     return Image.fromarray(big)
+
+
+def render_poster(
+    maze: Maze,
+    result: SolveResult | None = None,
+    title: str = "MazeArt",
+    algorithm: str | None = None,
+    filename: str | Path | None = None,
+    scale: int = 12,
+    dpi: int = 150,
+) -> Figure:
+    """Малює постер: заголовок, лабіринт (зі шляхом, якщо він є) і статистику.
+
+    maze: лабіринт, який треба намалювати.
+    result: результат розв'язувача; якщо None, малюємо лише лабіринт.
+    algorithm: назва алгоритму для підпису (наприклад "A*").
+    filename: якщо вказано, постер зберігається у цей файл.
+    """
+    arr = maze.to_array()
+    if result is not None and len(result.path) > 0:
+        img = draw_path(arr, result.path, scale=scale)
+    else:
+        img = array_to_image(arr, scale=scale)
+
+    # Figure створюємо напряму, без pyplot: не відкриваються вікна
+    # і не накопичуються фігури в пам'яті
+    fig = Figure(figsize=(8, 10), facecolor=POSTER_BG)
+    ax = fig.add_axes([0.06, 0.20, 0.88, 0.68])
+    ax.imshow(img)
+    ax.axis("off")
+
+    subtitle = f"Лабіринт {maze.width}×{maze.height}"
+    if algorithm:
+        subtitle += f" · {algorithm}"
+
+    fig.text(0.5, 0.94, title, ha="center", va="center",
+             fontsize=30, fontweight="bold", color=POSTER_TEXT)
+    fig.text(0.5, 0.90, subtitle, ha="center", va="center",
+             fontsize=14, color=POSTER_TEXT)
+
+    if result is not None:
+        stats = [
+            f"Довжина шляху: {len(result.path)}",
+            f"Відвідано клітинок: {len(result.visited)}",
+            f"Кроків: {result.steps}",
+            f"Час: {result.elapsed * 1000:.2f} мс",
+        ]
+        fig.text(0.5, 0.11, "\n".join(stats), ha="center", va="center",
+                 fontsize=12, color=POSTER_TEXT, linespacing=1.6)
+
+    if filename is not None:
+        out = Path(filename)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out, dpi=dpi, facecolor=fig.get_facecolor())
+
+    return fig
