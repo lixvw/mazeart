@@ -15,10 +15,10 @@ def main() -> None:
     img = load_image(source)
     OUT.mkdir(exist_ok=True)
 
-    Image.fromarray(to_gray(img)).save(OUT / "filter_gray.png")
-    Image.fromarray(pixelate(img, block=16)).save(OUT / "filter_pixel.png")
-    Image.fromarray(mosaic(img, tile=16, gap=2)).save(OUT / "filter_mosaic.png")
-
+    Image.fromarray(to_gray(img)).save(OUT / "filter_gray.png")    
+    block = max(4, img.shape[1] // 40)  # приблизно 40 плиток по ширині
+    Image.fromarray(pixelate(img, block=block)).save(OUT / "filter_pixel.png")
+    Image.fromarray(mosaic(img, tile=block, gap=max(1, block // 8))).save(OUT / "filter_mosaic.png")
     text = to_ascii(img, cols=60)
     (OUT / "filter_ascii.txt").write_text(text, encoding="utf-8")
     print(text)
