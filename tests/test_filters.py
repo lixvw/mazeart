@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from mazeart.art.filters import to_gray, resize_mean, pixelate
+from mazeart.art.filters import to_gray, resize_mean, pixelate, mosaic
 
 
 def test_to_gray_shape():
@@ -81,3 +81,30 @@ def test_pixelate_block_one_is_identity():
 def test_pixelate_invalid_block():
     with pytest.raises(ValueError):
         pixelate(np.zeros((4, 4), dtype=np.uint8), block=0)
+
+def test_mosaic_keeps_shape_and_dtype():
+    img = np.random.default_rng(2).integers(0, 256, (12, 15, 3), dtype=np.uint8)
+    out = mosaic(img, tile=5, gap=1)
+    assert out.shape == img.shape
+    assert out.dtype == np.uint8
+
+
+def test_mosaic_has_grout_lines():
+    img = np.full((8, 8), 200, dtype=np.uint8)
+    out = mosaic(img, tile=4, gap=1, grout=0)
+    assert (out[3, :] == 0).all()
+    assert (out[:, 3] == 0).all()
+    assert out[0, 0] == 200
+
+
+def test_mosaic_gap_zero_equals_pixelate():
+    img = np.random.default_rng(3).integers(0, 256, (8, 8), dtype=np.uint8)
+    assert (mosaic(img, tile=4, gap=0) == pixelate(img, block=4)).all()
+
+
+def test_mosaic_invalid_parameters():
+    img = np.zeros((8, 8), dtype=np.uint8)
+    with pytest.raises(ValueError):
+        mosaic(img, tile=1)
+    with pytest.raises(ValueError):
+        mosaic(img, tile=4, gap=4)
