@@ -39,3 +39,20 @@ def resize_mean(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
             c1 = max(-(-(j + 1) * w // new_w), c0 + 1)
             out[i, j] = data[r0:r1, c0:c1].mean(axis=(0, 1))
     return out
+def pixelate(img: np.ndarray, block: int = 8) -> np.ndarray:
+    """Піксель-арт: кожен квадрат block x block заливається середнім кольором.
+
+    Вхід: (H, W) або (H, W, 3), uint8. Вихід: масив uint8 тієї самої форми.
+    """
+    if block < 1:
+        raise ValueError("Розмір блоку має бути не менше 1")
+
+    h, w = img.shape[:2]
+    small_h = -(-h // block)
+    small_w = -(-w // block)
+
+    small = resize_mean(img, small_h, small_w)
+
+    big = np.repeat(np.repeat(small, block, axis=0), block, axis=1)
+    big = big[:h, :w]
+    return np.clip(np.rint(big), 0, 255).astype(np.uint8)

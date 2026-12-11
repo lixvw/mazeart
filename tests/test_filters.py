@@ -1,5 +1,7 @@
 import numpy as np
-from mazeart.art.filters import to_gray, resize_mean
+import pytest
+
+from mazeart.art.filters import to_gray, resize_mean, pixelate
 
 
 def test_to_gray_shape():
@@ -49,3 +51,33 @@ def test_resize_mean_upscale_does_not_crash():
     out = resize_mean(img, 3, 3)
     assert out.shape == (3, 3)
     assert (out == 5).all()
+
+
+def test_pixelate_keeps_shape_and_dtype():
+    img = np.random.default_rng(0).integers(0, 256, (10, 13, 3), dtype=np.uint8)
+    out = pixelate(img, block=4)
+    assert out.shape == img.shape
+    assert out.dtype == np.uint8
+
+
+def test_pixelate_blocks_are_flat():
+    img = np.arange(64, dtype=np.uint8).reshape(8, 8)
+    out = pixelate(img, block=4)
+    assert (out[:4, :4] == out[0, 0]).all()
+    assert (out[4:, 4:] == out[4, 4]).all()
+
+
+def test_pixelate_block_value_is_mean():
+    img = np.array([[0, 10], [20, 30]], dtype=np.uint8)
+    out = pixelate(img, block=2)
+    assert (out == 15).all()
+
+
+def test_pixelate_block_one_is_identity():
+    img = np.random.default_rng(1).integers(0, 256, (5, 5, 3), dtype=np.uint8)
+    assert (pixelate(img, block=1) == img).all()
+
+
+def test_pixelate_invalid_block():
+    with pytest.raises(ValueError):
+        pixelate(np.zeros((4, 4), dtype=np.uint8), block=0)
