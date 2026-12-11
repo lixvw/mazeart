@@ -1,0 +1,41 @@
+from __future__ import annotations
+import numpy as np
+
+
+def to_gray(img: np.ndarray) -> np.ndarray:
+    """Перетворює зображення на градації сірого.
+
+    Вхід: масив (H, W), (H, W, 3) або (H, W, 4), значення 0..255.
+    Вихід: масив uint8 форми (H, W).
+    """
+    if img.ndim == 2:
+        return img.astype(np.uint8)
+
+    rgb = img[..., :3].astype(np.float64)
+    coeffs = np.array([0.299, 0.587, 0.114])
+    gray = rgb @ coeffs
+    return np.clip(np.rint(gray), 0, 255).astype(np.uint8)
+
+
+def resize_mean(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
+    """Змінює розмір зображення усередненням блоків (без готових resize).
+
+    Кожен піксель результату це середнє значення своєї ділянки вхідного
+    зображення. Працює для (H, W) і (H, W, 3). Повертає float64.
+    Якщо вхід менший за вихід, ділянки по 1 пікселю (піксель повторюється).
+    """
+    if new_h < 1 or new_w < 1:
+        raise ValueError("Новий розмір має бути не менше 1x1")
+
+    h, w = img.shape[:2]
+    data = img.astype(np.float64)
+    out = np.empty((new_h, new_w) + data.shape[2:], dtype=np.float64)
+
+    for i in range(new_h):
+        r0 = i * h // new_h
+        r1 = max(-(-(i + 1) * h // new_h), r0 + 1)
+        for j in range(new_w):
+            c0 = j * w // new_w
+            c1 = max(-(-(j + 1) * w // new_w), c0 + 1)
+            out[i, j] = data[r0:r1, c0:c1].mean(axis=(0, 1))
+    return out
