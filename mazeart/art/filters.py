@@ -113,3 +113,39 @@ def mosaic(
     out[seam_rows, :] = grout
     out[:, seam_cols] = grout
     return out
+
+ASCII_CHARS = " .:-=+*#%@"  # від «порожнього» символу до «густого»
+
+
+def to_ascii(
+    img: np.ndarray,
+    cols: int = 80,
+    chars: str = ASCII_CHARS,
+    invert: bool = False,
+) -> str:
+    """ASCII-арт: повертає текст, де яскравість пікселя замінено символом.
+
+    cols: ширина результату в символах.
+    chars: шкала символів від найменш до найбільш «густого».
+    invert: False: світле -> густі символи (для темного фону терміналу);
+            True: навпаки (для білого паперу).
+    """
+    if cols < 1:
+        raise ValueError("Ширина має бути не менше 1 символу")
+    if len(chars) < 2:
+        raise ValueError("Шкала має містити щонайменше 2 символи")
+
+    gray = to_gray(img)
+    h, w = gray.shape
+
+    rows = max(1, round(cols * h / w * 0.5))
+    small = resize_mean(gray, rows, cols)
+
+    last = len(chars) - 1
+    index = np.rint(small / 255.0 * last).astype(int)
+    if invert:
+        index = last - index
+
+    lookup = np.array(list(chars))
+    lines = ["".join(row) for row in lookup[index]]
+    return "\n".join(lines)
