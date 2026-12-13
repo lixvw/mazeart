@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 from typing import Callable
 
 from mazeart.maze import (
@@ -12,6 +13,7 @@ from mazeart.maze import (
 from mazeart.art.render import array_to_image, save_png, draw_path, render_poster
 from mazeart.art.animate import animate_generation
 from mazeart.art.solve_anim import animate_solve
+from mazeart.art.tint import image_maze
 
 GENERATORS = {"dfs": generate_dfs, "prim": generate_prim, "kruskal": generate_kruskal}
 SOLVERS = {"bfs": solve_bfs, "astar": solve_astar, "dijkstra": solve_dijkstra}
@@ -68,6 +70,23 @@ def build_parser() -> argparse.ArgumentParser:
     sol.add_argument("--poster", default=None, help="зберегти постер зі статистикою")
     sol.add_argument("--gif", default=None, help="зберегти GIF розв'язування")
     sol.set_defaults(func=cmd_solve)
+
+    img = sub.add_parser("image", help="лабіринт, розфарбований за зображенням")
+    img.add_argument("image", help="шлях до зображення")
+    img.add_argument("--width", type=_int_at_least(2), default=80,
+                     help="ширина лабіринту в клітинках (за замовчуванням 80)")
+    img.add_argument("--height", type=_int_at_least(2), default=80,
+                     help="висота лабіринту в клітинках (за замовчуванням 80)")
+    img.add_argument("--algorithm", choices=sorted(GENERATORS), default="prim",
+                     help="алгоритм генерації")
+    img.add_argument("--seed", type=int, default=None,
+                     help="число для відтворюваності результату")
+    img.add_argument("--scale", type=_int_at_least(1), default=8,
+                     help="розмір однієї точки в пікселях")
+    img.add_argument("--invert", action="store_true",
+                     help="інвертувати яскравість зображення")
+    img.add_argument("--output", default="out/tinted.png", help="куди зберегти PNG")
+    img.set_defaults(func=cmd_image)
     return parser
 
 
@@ -100,6 +119,14 @@ def cmd_solve(args: argparse.Namespace) -> int:
         print(f"Постер збережено: {args.poster}")
     if args.gif:
         print(f"GIF збережено: {animate_solve(maze, result, args.gif, scale=args.scale)}")
+    return 0
+
+
+def cmd_image(args: argparse.Namespace) -> int:
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+    image_maze(args.image, args.width, args.height, algorithm=args.algorithm,
+               seed=args.seed, invert=args.invert, scale=args.scale, out=args.output)
+    print(f"Лабіринт із зображення збережено: {args.output}")
     return 0
 
 
