@@ -15,11 +15,18 @@
 - GIF-анімація створення лабіринту та його розв'язування.
 - Командний рядок `mazeart`.
 
-## Встановлення (Windows, PowerShell)
+## Встановлення
 
-```powershell
+Спочатку склонуйте репозиторій:
+
+```bash
 git clone https://github.com/lixvw/mazeart.git
 cd mazeart
+```
+
+**Windows (PowerShell):**
+
+```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e .
@@ -27,6 +34,17 @@ pip install -e .
 
 Якщо PowerShell забороняє запуск скриптів, один раз виконайте:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+**macOS / Linux (bash, zsh):**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+Після встановлення в обох системах працює команда `mazeart --help`.
+Для запуску тестів: `pip install -e ".[dev]"`, потім `pytest`.
 
 ## Використання з командного рядка
 
