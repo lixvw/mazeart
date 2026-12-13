@@ -182,7 +182,7 @@ arr = maze.to_array()               # numpy-масив для малювання
 (`width · height − 1` прибраних стін), що всі розв'язувачі знаходять шлях
 однакової довжини від старту до фінішу, а також розмір і межі `to_array()`.
 
-## Лабіринт із зображення (`mazeart.art`)
+### Фільтри та ваги з картинки (`mazeart.art`)
 
 Модуль перетворює картинку на масив `weights`, який передається в генератор:
 `generate_xxx(maze, weights=weights)`.
@@ -284,17 +284,28 @@ arr = maze.to_array()               # numpy-масив для малювання
 
 ## Структура проєкту
 
-```
 mazeart/
-  maze/        сітка, генератори, розв'язувачі, benchmark
+  maze/
+    grid.py          клас Maze, to_array()
+    generators.py    DFS, Prim, Kruskal
+    solvers.py       BFS, A*, Dijkstra
+    benchmark.py     порівняння алгоритмів
   art/
-    render.py      PNG, шлях градієнтом, постер
-    animate.py     GIF створення лабіринту
-    solve_anim.py  GIF розв'язування
-  cli.py       командний рядок
-tests/         тести pytest
-docs/images/   картинки для README
-```
+    render.py        PNG, шлях градієнтом, постер
+    animate.py       GIF створення лабіринту
+    solve_anim.py    GIF розв'язування
+    charts.py        графіки порівняння алгоритмів
+    filters.py       фільтри зображень (numpy)
+    image_maze.py    лабіринт із зображення
+    tint.py          тонування (перевір опис за докстрінгом)
+    order_color.py   впорядкування кольорів (перевір опис за докстрінгом)
+  cli.py             командний рядок
+scripts/
+  demo_filters.py      демо фільтрів
+  demo_image_maze.py   демо лабіринту із зображення
+  demo_color_order.py  демо впорядкування кольорів
+tests/               тести pytest
+docs/images/         картинки для README
 
 ## Тести
 
@@ -305,7 +316,8 @@ pytest -v
 ## Бібліотеки
 
 numpy, Pillow, matplotlib, pytest.
-## Лабіринт із зображення
+
+## Лабіринт із зображення: ідея та CLI
 
 Команда `mazeart image` будує лабіринт і розфарбовує проходи за яскравістю зображення:
 стіни лишаються темними, а прохід має відтінок відповідної ділянки картинки.
