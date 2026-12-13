@@ -15,11 +15,18 @@
 - GIF-анімація створення лабіринту та його розв'язування.
 - Командний рядок `mazeart`.
 
-## Встановлення (Windows, PowerShell)
+## Встановлення
 
-```powershell
+Спочатку склонуйте репозиторій:
+
+```bash
 git clone https://github.com/lixvw/mazeart.git
 cd mazeart
+```
+
+**Windows (PowerShell):**
+
+```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e .
@@ -27,6 +34,17 @@ pip install -e .
 
 Якщо PowerShell забороняє запуск скриптів, один раз виконайте:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+**macOS / Linux (bash, zsh):**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+Після встановлення в обох системах працює команда `mazeart --help`.
+Для запуску тестів: `pip install -e ".[dev]"`, потім `pytest`.
 
 ## Використання з командного рядка
 
@@ -164,7 +182,7 @@ arr = maze.to_array()               # numpy-масив для малювання
 (`width · height − 1` прибраних стін), що всі розв'язувачі знаходять шлях
 однакової довжини від старту до фінішу, а також розмір і межі `to_array()`.
 
-## Лабіринт із зображення (`mazeart.art`)
+## Фільтри та ваги з картинки (`mazeart.art`)
 
 Модуль перетворює картинку на масив `weights`, який передається в генератор:
 `generate_xxx(maze, weights=weights)`.
@@ -266,17 +284,28 @@ arr = maze.to_array()               # numpy-масив для малювання
 
 ## Структура проєкту
 
-```
 mazeart/
-  maze/        сітка, генератори, розв'язувачі, benchmark
+  maze/
+    grid.py          клас Maze, to_array()
+    generators.py    DFS, Prim, Kruskal
+    solvers.py       BFS, A*, Dijkstra
+    benchmark.py     порівняння алгоритмів
   art/
-    render.py      PNG, шлях градієнтом, постер
-    animate.py     GIF створення лабіринту
-    solve_anim.py  GIF розв'язування
-  cli.py       командний рядок
-tests/         тести pytest
-docs/images/   картинки для README
-```
+    render.py        PNG, шлях градієнтом, постер
+    animate.py       GIF створення лабіринту
+    solve_anim.py    GIF розв'язування
+    charts.py        графіки порівняння алгоритмів
+    filters.py       фільтри зображень (numpy)
+    image_maze.py    лабіринт із зображення
+    tint.py          розфарбовування лабіринту за яскравістю зображення
+    order_color.py   розфарбовування проходів за номером кроку генерації
+  cli.py             командний рядок
+scripts/
+  demo_filters.py      демо фільтрів
+  demo_image_maze.py   демо лабіринту із зображення
+  demo_color_order.py  демо впорядкування кольорів
+tests/               тести pytest
+docs/images/         картинки для README
 
 ## Тести
 
@@ -287,7 +316,8 @@ pytest -v
 ## Бібліотеки
 
 numpy, Pillow, matplotlib, pytest.
-## Лабіринт із зображення
+
+## Лабіринт із зображення: ідея та CLI
 
 Команда `mazeart image` будує лабіринт і розфарбовує проходи за яскравістю зображення:
 стіни лишаються темними, а прохід має відтінок відповідної ділянки картинки.

@@ -5,6 +5,8 @@ import numpy as np
 from PIL import Image
 
 from mazeart.maze import Maze, generate_dfs, generate_prim, generate_kruskal
+from mazeart.art.filters import resize_mean, to_gray
+from mazeart.art.image_maze import load_image, stretch_contrast
 
 GENERATORS = {"dfs": generate_dfs, "prim": generate_prim, "kruskal": generate_kruskal}
 WALL_COLOR = (28, 28, 42)
@@ -12,13 +14,11 @@ WALL_COLOR = (28, 28, 42)
 
 def load_gray(path, size) -> np.ndarray:
     """Зображення -> масив float 0..1 розміру size=(рядків, стовпців).
-    Контраст розтягується на весь діапазон, щоб форма добре проступала."""
-    img = Image.open(path).convert("L").resize((size[1], size[0]), Image.LANCZOS)
-    arr = np.asarray(img, dtype=float) / 255.0
-    lo, hi = arr.min(), arr.max()
-    if hi > lo:
-        arr = (arr - lo) / (hi - lo)
-    return arr
+    Контраст розтягується на весь діапазон, щоб форма добре проступала.
+    Сірий і зменшення зроблені власними функціями на numpy (filters.py)."""
+    gray = to_gray(load_image(path))
+    small = resize_mean(gray, size[0], size[1])
+    return stretch_contrast(small / 255.0)
 
 
 def tint_array(maze_arr: np.ndarray, gray: np.ndarray,
