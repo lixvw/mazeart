@@ -1,7 +1,8 @@
-"""Командний рядок MazeArt: mazeart generate / mazeart solve."""
+"""Командний рядок MazeArt: mazeart generate / solve / image."""
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -133,7 +134,11 @@ def cmd_image(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Точка входу: розбирає аргументи й виконує вибрану команду."""
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (OSError, ValueError) as err:
+        print(f"Помилка: {err}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

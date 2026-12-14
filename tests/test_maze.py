@@ -1,3 +1,5 @@
+import pytest
+
 from mazeart.maze.grid import Maze
 from mazeart.maze.generators import generate_dfs, generate_prim, generate_kruskal
 from mazeart.maze.solvers import solve_bfs, solve_astar, solve_dijkstra
@@ -42,6 +44,11 @@ def test_to_array_passages_count():
     arr = m.to_array()
     # 36 клітинок + 35 проходів (дерево) = 71 вільний піксель
     assert int((arr == 0).sum()) == 36 + 35
+
+
+def test_maze_rejects_empty_size():
+    with pytest.raises(ValueError):
+        Maze(0, 5)
 
 
 def test_package_import():

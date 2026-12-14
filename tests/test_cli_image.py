@@ -11,3 +11,8 @@ def test_cli_image(tmp_path):
                  "--seed", "1", "--output", str(out)])
     assert code == 0
     assert out.exists()
+
+
+def test_cli_image_missing_file_prints_error(tmp_path, capsys):
+    assert main(["image", str(tmp_path / "nope.png")]) == 1
+    assert "Помилка" in capsys.readouterr().err
