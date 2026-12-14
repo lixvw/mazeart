@@ -11,6 +11,8 @@ class Maze:
     """Лабіринт-сітка. Спочатку всі стіни на місці; генератор їх прибирає."""
 
     def __init__(self, width: int, height: int):
+        if width < 1 or height < 1:
+            raise ValueError("Ширина й висота лабіринту мають бути не менше 1")
         self.width = width
         self.height = height
         # walls[r, c, d] == True, якщо в клітинці (r, c) є стіна в напрямку d

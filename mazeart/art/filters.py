@@ -39,6 +39,8 @@ def resize_mean(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
             c1 = max(-(-(j + 1) * w // new_w), c0 + 1)
             out[i, j] = data[r0:r1, c0:c1].mean(axis=(0, 1))
     return out
+
+
 def pixelate(img: np.ndarray, block: int = 8) -> np.ndarray:
     """Піксель-арт: кожен квадрат block x block заливається середнім кольором.
 
@@ -57,34 +59,6 @@ def pixelate(img: np.ndarray, block: int = 8) -> np.ndarray:
     big = big[:h, :w]
     return np.clip(np.rint(big), 0, 255).astype(np.uint8)
 
-def mosaic(
-    img: np.ndarray,
-    tile: int = 10,
-    gap: int = 1,
-    grout: int = 30,
-) -> np.ndarray:
-    """Мозаїка: плитки tile x tile одного кольору, між ними шви товщиною gap.
-
-    grout: яскравість шва (0..255), для кольорової картинки однакова в усіх каналах.
-    Вхід: (H, W) або (H, W, 3), uint8. Вихід: масив uint8 тієї самої форми.
-    """
-    if tile < 2:
-        raise ValueError("Розмір плитки має бути не менше 2")
-    if gap < 0 or gap >= tile:
-        raise ValueError("Товщина шва має бути від 0 до tile-1")
-
-    out = pixelate(img, block=tile)
-    h, w = out.shape[:2]
-
-    rows = np.arange(h) % tile
-    cols = np.arange(w) % tile
-    seam_rows = rows >= tile - gap
-    seam_cols = cols >= tile - gap
-
-    out[seam_rows, :] = grout
-    out[:, seam_cols] = grout
-    return out
-
 
 def mosaic(
     img: np.ndarray,
@@ -113,6 +87,7 @@ def mosaic(
     out[seam_rows, :] = grout
     out[:, seam_cols] = grout
     return out
+
 
 ASCII_CHARS = " .:-=+*#%@"  # від «порожнього» символу до «густого»
 
