@@ -38,7 +38,7 @@ Work split (matches the git history):
 > of the instructions, reconstructed from `SPEC.md` and the commit history. They are
 > not verbatim quotes.
 
-### 2.1 Maze core (Ilona Paranyak)
+### 2.1 Maze core (Ilona Paraniak)
 
 > Create a Python package `mazeart` with a class `Maze(width, height)` that stores
 > walls in a boolean array of shape `(height, width, 4)` (north, east, south, west).
