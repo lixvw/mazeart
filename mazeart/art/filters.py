@@ -1,13 +1,32 @@
+"""Image filters implemented with numpy: grayscale, resize, pixel art, mosaic, ASCII."""
 from __future__ import annotations
 import numpy as np
+from mazeart._validation import check_array, check_bool, check_int, check_rows, check_seed, check_sizes
 
 
 def to_gray(img: np.ndarray) -> np.ndarray:
-    """Перетворює зображення на градації сірого.
+    """Convert an image to grayscale (ITU-R 601 luma weights).
 
-    Вхід: масив (H, W), (H, W, 3) або (H, W, 4), значення 0..255.
-    Вихід: масив uint8 форми (H, W).
+    Args:
+        img (numpy.ndarray): Array ``(H, W)``, ``(H, W, 3)`` or ``(H, W, 4)``
+            with values 0..255. An alpha channel is ignored.
+
+    Returns:
+        numpy.ndarray: ``uint8`` array of shape ``(H, W)``.
+
+    Raises:
+        TypeError: If ``img`` is not a numeric numpy array.
+        ValueError: If ``img`` is empty, not 2-D/3-D, or has fewer than 3 channels.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.filters import to_gray
+        >>> to_gray(np.array([[[255, 0, 0]]], dtype=np.uint8)).tolist()
+        [[76]]
     """
+    check_array(img, "img", ndim=(2, 3))
+    if img.ndim == 3 and img.shape[2] < 3:
+        raise ValueError(f"img must have at least 3 channels, got {img.shape[2]}")
     if img.ndim == 2:
         return img.astype(np.uint8)
 
@@ -18,11 +37,27 @@ def to_gray(img: np.ndarray) -> np.ndarray:
 
 
 def resize_mean(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
-    """Змінює розмір зображення усередненням блоків (без готових resize).
+    """Resize an image by averaging blocks (no external resize routine).
 
-    Кожен піксель результату це середнє значення своєї ділянки вхідного
-    зображення. Працює для (H, W) і (H, W, 3). Повертає float64.
-    Якщо вхід менший за вихід, ділянки по 1 пікселю (піксель повторюється).
+    Each output pixel is the mean of its source region; if the input is
+    smaller than the output, source pixels are repeated.
+
+    Args:
+        img (numpy.ndarray): Array ``(H, W)`` or ``(H, W, C)``.
+        new_h (int): Output height, at least 1.
+        new_w (int): Output width, at least 1.
+
+    Returns:
+        numpy.ndarray: ``float64`` array of shape ``(new_h, new_w[, C])``.
+
+    Raises:
+        ValueError: If ``new_h`` or ``new_w`` is smaller than 1.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.filters import resize_mean
+        >>> resize_mean(np.arange(16, dtype=float).reshape(4, 4), 2, 2).tolist()
+        [[2.5, 4.5], [10.5, 12.5]]
     """
     if new_h < 1 or new_w < 1:
         raise ValueError("Новий розмір має бути не менше 1x1")
@@ -42,9 +77,23 @@ def resize_mean(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
 
 
 def pixelate(img: np.ndarray, block: int = 8) -> np.ndarray:
-    """Піксель-арт: кожен квадрат block x block заливається середнім кольором.
+    """Pixel-art effect: fill each ``block`` x ``block`` square with its mean colour.
 
-    Вхід: (H, W) або (H, W, 3), uint8. Вихід: масив uint8 тієї самої форми.
+    Args:
+        img (numpy.ndarray): ``uint8`` array ``(H, W)`` or ``(H, W, 3)``.
+        block (int): Square size in pixels, at least 1.
+
+    Returns:
+        numpy.ndarray: ``uint8`` array with the same shape as ``img``.
+
+    Raises:
+        ValueError: If ``block`` is smaller than 1.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.filters import pixelate
+        >>> pixelate(np.arange(16, dtype=np.uint8).reshape(4, 4), 2).tolist()
+        [[2, 2, 4, 4], [2, 2, 4, 4], [10, 10, 12, 12], [10, 10, 12, 12]]
     """
     if block < 1:
         raise ValueError("Розмір блоку має бути не менше 1")
@@ -66,10 +115,25 @@ def mosaic(
     gap: int = 1,
     grout: int = 30,
 ) -> np.ndarray:
-    """Мозаїка: плитки tile x tile одного кольору, між ними шви товщиною gap.
+    """Mosaic effect: uniform tiles separated by grout lines.
 
-    grout: яскравість шва (0..255), для кольорової картинки однакова в усіх каналах.
-    Вхід: (H, W) або (H, W, 3), uint8. Вихід: масив uint8 тієї самої форми.
+    Args:
+        img (numpy.ndarray): ``uint8`` array ``(H, W)`` or ``(H, W, 3)``.
+        tile (int): Tile size in pixels, at least 2.
+        gap (int): Grout thickness, from 0 to ``tile - 1``.
+        grout (int): Grout brightness 0..255 (same in every channel).
+
+    Returns:
+        numpy.ndarray: ``uint8`` array with the same shape as ``img``.
+
+    Raises:
+        ValueError: If ``tile`` < 2 or ``gap`` is outside ``0 .. tile-1``.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.filters import mosaic
+        >>> mosaic(np.full((4, 4), 100, dtype=np.uint8), tile=2, gap=1, grout=30).tolist()
+        [[100, 30, 100, 30], [30, 30, 30, 30], [100, 30, 100, 30], [30, 30, 30, 30]]
     """
     if tile < 2:
         raise ValueError("Розмір плитки має бути не менше 2")
@@ -98,12 +162,29 @@ def to_ascii(
     chars: str = ASCII_CHARS,
     invert: bool = False,
 ) -> str:
-    """ASCII-арт: повертає текст, де яскравість пікселя замінено символом.
+    """Convert an image to ASCII art.
 
-    cols: ширина результату в символах.
-    chars: шкала символів від найменш до найбільш «густого».
-    invert: False: світле -> густі символи (для темного фону терміналу);
-            True: навпаки (для білого паперу).
+    Args:
+        img (numpy.ndarray): Image array accepted by :func:`to_gray`.
+        cols (int): Output width in characters, at least 1.
+        chars (str): Character ramp from "empty" to "dense", at least 2 characters.
+        invert (bool): False maps bright pixels to dense characters (dark
+            terminal); True does the opposite (white paper).
+
+    Returns:
+        str: Lines of text joined with newlines.
+
+    Raises:
+        ValueError: If ``cols`` < 1 or ``chars`` has fewer than 2 characters.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.filters import to_ascii
+        >>> gradient = np.tile(np.array([0, 85, 170, 255], dtype=np.uint8), (2, 1))
+        >>> to_ascii(gradient, cols=4)
+        ' -*@'
+        >>> to_ascii(gradient, cols=4, invert=True)
+        '@*- '
     """
     if cols < 1:
         raise ValueError("Ширина має бути не менше 1 символу")

@@ -19,13 +19,13 @@ VISITED_COLOR = (255, 214, 140)  # бурштиновий колір відві�
 
 
 def _upscale(rgb: np.ndarray, scale: int) -> Image.Image:
-    """Збільшує масив-кадр у scale разів і перетворює на картинку."""
+    """Enlarge an RGB array ``scale`` times and wrap it in an image."""
     big = np.repeat(np.repeat(rgb, scale, axis=0), scale, axis=1)
     return Image.fromarray(big)
 
 
 def _path_colors(count: int, start, end) -> np.ndarray:
-    """Градієнт із count кольорів від start до end (масив count x 3)."""
+    """Return ``count`` RGB colours forming a gradient from ``start`` to ``end``."""
     t = np.linspace(0.0, 1.0, count)[:, None]
     return ((1 - t) * np.array(start) + t * np.array(end)).astype(np.uint8)
 
@@ -40,12 +40,35 @@ def animate_solve(
     frame_ms: int = 50,
     last_frame_ms: int = 2000,
 ) -> Path:
-    """Зберігає GIF розв'язування: спершу «заливка» visited, потім шлях.
+    """Save a GIF of a solver run: visited cells fill in, then the path is drawn.
 
-    maze: готовий (згенерований) лабіринт.
-    result: результат розв'язувача (потрібні result.visited і result.path).
-    max_frames: максимум кадрів фази відвідування.
-    path_frames: максимум кадрів фази малювання шляху.
+    Args:
+        maze (Maze): A generated maze.
+        result (SolveResult): Result with non-empty ``visited`` and ``path``.
+        filename (str | pathlib.Path): Output path ending in ``.gif``.
+        scale (int): Pixels per array element.
+        max_frames (int): Maximum frames of the visiting phase.
+        path_frames (int): Maximum frames of the path-drawing phase.
+        frame_ms (int): Frame duration in milliseconds.
+        last_frame_ms (int): Duration of the final frame in milliseconds.
+
+    Returns:
+        pathlib.Path: The path written.
+
+    Raises:
+        ValueError: If the extension is not ``.gif``, ``visited`` or ``path`` is
+            empty, a cell is outside the maze, or a frame/scale parameter is
+            smaller than 1.
+
+    Examples:
+        >>> import tempfile, pathlib
+        >>> from mazeart.maze import Maze, generate_dfs, solve_bfs
+        >>> from mazeart.art.solve_anim import animate_solve
+        >>> maze = Maze(4, 4)
+        >>> _ = generate_dfs(maze, seed=1)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     animate_solve(maze, solve_bfs(maze), pathlib.Path(tmp) / "s.gif", scale=4).exists()
+        True
     """
     out = Path(filename)
     if out.suffix.lower() != ".gif":

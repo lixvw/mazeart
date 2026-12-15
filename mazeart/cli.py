@@ -22,7 +22,7 @@ SOLVER_LABELS = {"bfs": "BFS", "astar": "A*", "dijkstra": "Dijkstra"}
 
 
 def _int_at_least(minimum: int) -> Callable[[str], int]:
-    """Робить перевірку для argparse: ціле число не менше minimum."""
+    """Return an argparse type that accepts integers not smaller than ``minimum``."""
     def parse(text: str) -> int:
         try:
             value = int(text)
@@ -35,7 +35,7 @@ def _int_at_least(minimum: int) -> Callable[[str], int]:
 
 
 def _add_maze_options(parser: argparse.ArgumentParser) -> None:
-    """Параметри, спільні для generate і solve."""
+    """Add the options shared by the ``generate`` and ``solve`` commands."""
     parser.add_argument("--width", type=_int_at_least(2), default=25,
                         help="ширина лабіринту в клітинках (за замовчуванням 25)")
     parser.add_argument("--height", type=_int_at_least(2), default=25,
@@ -49,7 +49,18 @@ def _add_maze_options(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Створює розбирач аргументів командного рядка."""
+    """Build the argument parser of the ``mazeart`` command.
+
+    Returns:
+        argparse.ArgumentParser: Parser with the ``generate``, ``solve`` and
+        ``image`` sub-commands.
+
+    Examples:
+        >>> from mazeart.cli import build_parser
+        >>> args = build_parser().parse_args(["generate", "--width", "5"])
+        >>> args.command, args.width
+        ('generate', 5)
+    """
     parser = argparse.ArgumentParser(
         prog="mazeart",
         description="Генерація, розв'язування та візуалізація лабіринтів.",
@@ -92,13 +103,31 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _build_maze(args: argparse.Namespace):
-    """Створює лабіринт і повертає його разом зі списком кроків генератора."""
+    """Create a maze from CLI arguments and return it with the generator steps."""
     maze = Maze(args.width, args.height)
     steps = GENERATORS[args.algorithm](maze, seed=args.seed)
     return maze, steps
 
 
 def cmd_generate(args: argparse.Namespace) -> int:
+    """Run the ``generate`` command: save the maze PNG and optionally a GIF.
+
+    Args:
+        args (argparse.Namespace): Parsed arguments from :func:`build_parser`.
+
+    Returns:
+        int: Exit code, 0 on success.
+
+    Examples:
+        >>> import tempfile, os
+        >>> from mazeart.cli import build_parser, cmd_generate
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = os.path.join(tmp, "m.png")
+        ...     argv = ["generate", "--width", "5", "--height", "5", "--seed", "1", "--output", out]
+        ...     cmd_generate(build_parser().parse_args(argv))  # doctest: +ELLIPSIS
+        Лабіринт збережено: ...
+        0
+    """
     maze, steps = _build_maze(args)
     img = array_to_image(maze.to_array(), scale=args.scale)
     print(f"Лабіринт збережено: {save_png(img, args.output)}")
@@ -108,6 +137,25 @@ def cmd_generate(args: argparse.Namespace) -> int:
 
 
 def cmd_solve(args: argparse.Namespace) -> int:
+    """Run the ``solve`` command: generate, solve and save the solution image.
+
+    Args:
+        args (argparse.Namespace): Parsed arguments from :func:`build_parser`.
+
+    Returns:
+        int: Exit code, 0 on success.
+
+    Examples:
+        >>> import tempfile, os
+        >>> from mazeart.cli import build_parser, cmd_solve
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = os.path.join(tmp, "s.png")
+        ...     argv = ["solve", "--width", "5", "--height", "5", "--seed", "1", "--output", out]
+        ...     cmd_solve(build_parser().parse_args(argv))  # doctest: +ELLIPSIS
+        Розв'язок збережено: ...
+        Довжина шляху: 13, відвідано: ..., час: ... мс
+        0
+    """
     maze, _ = _build_maze(args)
     result = SOLVERS[args.solver](maze)
     img = draw_path(maze.to_array(), result.path, scale=args.scale)
@@ -124,6 +172,27 @@ def cmd_solve(args: argparse.Namespace) -> int:
 
 
 def cmd_image(args: argparse.Namespace) -> int:
+    """Run the ``image`` command: build a maze tinted with a picture.
+
+    Args:
+        args (argparse.Namespace): Parsed arguments from :func:`build_parser`.
+
+    Returns:
+        int: Exit code, 0 on success.
+
+    Examples:
+        >>> import tempfile, os
+        >>> from PIL import Image
+        >>> from mazeart.cli import build_parser, cmd_image
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "in.png")
+        ...     Image.new("L", (16, 16), 100).save(src)
+        ...     argv = ["image", src, "--width", "4", "--height", "4",
+        ...             "--output", os.path.join(tmp, "o.png")]
+        ...     cmd_image(build_parser().parse_args(argv))  # doctest: +ELLIPSIS
+        Лабіринт із зображення збережено: ...
+        0
+    """
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     image_maze(args.image, args.width, args.height, algorithm=args.algorithm,
                seed=args.seed, invert=args.invert, scale=args.scale, out=args.output)
@@ -132,7 +201,22 @@ def cmd_image(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Точка входу: розбирає аргументи й виконує вибрану команду."""
+    """Parse arguments, run the chosen command and report errors.
+
+    Args:
+        argv (list[str] | None): Arguments; ``sys.argv[1:]`` when None.
+
+    Returns:
+        int: Exit code: 0 on success, 1 if an ``OSError`` or ``ValueError`` occurred.
+
+    Examples:
+        >>> import tempfile, os
+        >>> from mazeart.cli import main
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = os.path.join(tmp, "o.png")
+        ...     main(["image", os.path.join(tmp, "missing.png"), "--output", out])
+        1
+    """
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

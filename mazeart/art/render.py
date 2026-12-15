@@ -1,4 +1,4 @@
-"""Малювання лабіринтів у зображення (Pillow + numpy + matplotlib)."""
+"""Render mazes into images (Pillow, numpy and matplotlib)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,6 +8,7 @@ from matplotlib.figure import Figure
 from PIL import Image
 
 from mazeart.maze import Maze, SolveResult
+from mazeart._validation import check_array, check_bool, check_int, check_rows, check_seed, check_sizes
 
 Cell = tuple[int, int]  # (рядок, стовпець), як у mazeart.maze
 
@@ -27,10 +28,25 @@ def array_to_image(
     wall_color: tuple[int, int, int] = WALL_COLOR,
     passage_color: tuple[int, int, int] = PASSAGE_COLOR,
 ) -> Image.Image:
-    """Перетворює масив лабіринту (1 = стіна, 0 = прохід) на RGB-картинку.
+    """Convert a maze pixel array into an RGB image.
 
-    arr: двовимірний масив від maze.to_array().
-    scale: у скільки разів збільшити кожну точку масиву.
+    Args:
+        arr (numpy.ndarray): 2-D array from :meth:`Maze.to_array` (1 wall, 0 passage).
+        scale (int): Pixels per array element.
+        wall_color (tuple[int, int, int]): RGB colour of walls.
+        passage_color (tuple[int, int, int]): RGB colour of passages.
+
+    Returns:
+        PIL.Image.Image: The rendered image.
+
+    Raises:
+        ValueError: If ``arr`` is not 2-D or ``scale`` is smaller than 1.
+
+    Examples:
+        >>> from mazeart.maze import Maze
+        >>> from mazeart.art.render import array_to_image
+        >>> array_to_image(Maze(2, 2).to_array(), scale=3).size
+        (15, 15)
     """
     if arr.ndim != 2:
         raise ValueError("Масив лабіринту має бути двовимірним")
@@ -47,9 +63,25 @@ def array_to_image(
 
 
 def save_png(image: Image.Image, filename: str | Path) -> Path:
-    """Зберігає картинку у PNG-файл і повертає шлях до нього.
+    """Save an image as PNG, creating parent folders if needed.
 
-    Якщо папки не існує, створює її.
+    Args:
+        image (PIL.Image.Image): Image to save.
+        filename (str | pathlib.Path): Destination ending in ``.png``.
+
+    Returns:
+        pathlib.Path: The path written.
+
+    Raises:
+        ValueError: If the file extension is not ``.png``.
+
+    Examples:
+        >>> import tempfile, pathlib
+        >>> from PIL import Image
+        >>> from mazeart.art.render import save_png
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     save_png(Image.new("RGB", (2, 2)), pathlib.Path(tmp) / "a" / "x.png").exists()
+        True
     """
     path = Path(filename)
     if path.suffix.lower() != ".png":
@@ -60,11 +92,7 @@ def save_png(image: Image.Image, filename: str | Path) -> Path:
 
 
 def _path_to_pixels(path: list[Cell]) -> list[tuple[int, int]]:
-    """Перетворює шлях із клітинок на список пікселів масиву to_array().
-
-    Клітинка (r, c) лежить у пікселі (2r+1, 2c+1). Між двома сусідніми
-    клітинками є піксель-міст, інакше шлях мав би дірки.
-    """
+    """Expand a cell path into array pixels, including the bridge pixels between cells."""
     pixels: list[tuple[int, int]] = []
     for i, (r, c) in enumerate(path):
         if i > 0:
@@ -87,10 +115,31 @@ def draw_path(
     wall_color: tuple[int, int, int] = WALL_COLOR,
     passage_color: tuple[int, int, int] = PASSAGE_COLOR,
 ) -> Image.Image:
-    """Малює лабіринт із шляхом, який плавно змінює колір від старту до фінішу.
+    """Draw a maze with its solution path as a start-to-end colour gradient.
 
-    arr: масив від maze.to_array().
-    path: список клітинок (рядок, стовпець), наприклад SolveResult.path.
+    Args:
+        arr (numpy.ndarray): Array from :meth:`Maze.to_array`.
+        path (list[tuple[int, int]]): Cells, e.g. ``SolveResult.path``.
+        scale (int): Pixels per array element.
+        start_color (tuple[int, int, int]): RGB colour at the path start.
+        end_color (tuple[int, int, int]): RGB colour at the path end.
+        wall_color (tuple[int, int, int]): RGB colour of walls.
+        passage_color (tuple[int, int, int]): RGB colour of passages.
+
+    Returns:
+        PIL.Image.Image: The rendered image.
+
+    Raises:
+        ValueError: If the path is empty, not contiguous, leaves the maze, or
+            ``scale`` is smaller than 1.
+
+    Examples:
+        >>> from mazeart.maze import Maze, generate_dfs, solve_bfs
+        >>> from mazeart.art.render import draw_path
+        >>> maze = Maze(3, 3)
+        >>> _ = generate_dfs(maze, seed=1)
+        >>> draw_path(maze.to_array(), solve_bfs(maze).path, scale=2).size
+        (14, 14)
     """
     if len(path) == 0:
         raise ValueError("Шлях порожній, малювати нічого")
@@ -128,13 +177,43 @@ def render_poster(
     scale: int = 12,
     dpi: int = 150,
 ) -> Figure:
-    """Малює постер: заголовок, лабіринт (зі шляхом, якщо він є) і статистику.
+    """Render a poster with title, maze (and solution) and statistics.
 
-    maze: лабіринт, який треба намалювати.
-    result: результат розв'язувача; якщо None, малюємо лише лабіринт.
-    algorithm: назва алгоритму для підпису (наприклад "A*").
-    filename: якщо вказано, постер зберігається у цей файл.
+    Args:
+        maze (Maze): Maze to draw.
+        result (SolveResult | None): Solver result; if None only the maze is drawn.
+        title (str): Poster title.
+        algorithm (str | None): Algorithm label shown in the subtitle.
+        filename (str | pathlib.Path | None): If given, the figure is saved there.
+        scale (int): Pixels per maze array element.
+        dpi (int): Resolution used when saving.
+
+    Returns:
+        matplotlib.figure.Figure: The poster figure (no pyplot window is opened).
+
+    Raises:
+        TypeError: If an argument has the wrong type.
+        ValueError: If ``scale`` or ``dpi`` is below 1.
+
+    Examples:
+        >>> from mazeart.maze import Maze, generate_dfs, solve_astar
+        >>> from mazeart.art.render import render_poster
+        >>> maze = Maze(5, 5)
+        >>> _ = generate_dfs(maze, seed=1)
+        >>> fig = render_poster(maze, solve_astar(maze), algorithm="A*")
+        >>> fig.get_size_inches().tolist()
+        [8.0, 10.0]
     """
+    if not isinstance(maze, Maze):
+        raise TypeError(f"maze must be a Maze, got {type(maze).__name__}")
+    if result is not None and not isinstance(result, SolveResult):
+        raise TypeError(f"result must be a SolveResult or None, got {type(result).__name__}")
+    if not isinstance(title, str):
+        raise TypeError(f"title must be a string, got {type(title).__name__}")
+    if algorithm is not None and not isinstance(algorithm, str):
+        raise TypeError(f"algorithm must be a string or None, got {type(algorithm).__name__}")
+    check_int(scale, "scale", minimum=1)
+    check_int(dpi, "dpi", minimum=1)
     arr = maze.to_array()
     if result is not None and len(result.path) > 0:
         img = draw_path(arr, result.path, scale=scale)

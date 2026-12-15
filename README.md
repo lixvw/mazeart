@@ -1,352 +1,245 @@
+**Предмет:** Спеціальні мови програмування
+**Тема РР:** MazeArt: розробка та агентична генерація Python-пакету для генерації, розв'язування та візуалізації лабіринтів
+**Виконавці / команда:** Параняк Ілона, Білик Анна, Лещенко Єлизавета  
+**Кафедра:** інформаційних систем та мереж
+
+---
+
 # MazeArt
 
-Бібліотека на Python для **генерації, розв'язування та візуалізації лабіринтів**.
-Є три алгоритми генерації (DFS, Prim, Kruskal), три алгоритми розв'язування
-(BFS, A*, Dijkstra), малювання в PNG, постери та GIF-анімації.
+A Python library for **generating, solving and visualising mazes**. It ships three
+generation algorithms (DFS, Prim, Kruskal), three solvers (BFS, A*, Dijkstra),
+PNG rendering, posters, GIF animations and image-driven "portrait" mazes.
 
-![Постер](docs/images/poster.png)
+![Poster](docs/images/poster.png)
 
-## Можливості
+## Features
 
-- Генерація лабіринту: `dfs`, `prim`, `kruskal` (з `seed` для відтворюваності).
-- Розв'язування: `bfs`, `astar`, `dijkstra` (довжина шляху, відвідані клітинки, час).
-- Малювання лабіринту та шляху з кольоровим градієнтом у PNG.
-- Постер із заголовком і статистикою.
-- GIF-анімація створення лабіринту та його розв'язування.
-- Командний рядок `mazeart`.
+- Maze generation: `dfs`, `prim`, `kruskal` (reproducible with `seed`).
+- Solving: `bfs`, `astar`, `dijkstra` (path, visited cells, step count, run time).
+- PNG rendering with a colour gradient along the solution path.
+- Posters with a title and statistics.
+- GIF animations of generation and of solving.
+- Image filters written with numpy only: grayscale, resize, pixel art, mosaic, ASCII.
+- Image-driven mazes: a picture steers the generator and tints the passages.
+- Benchmarks and comparison charts.
+- A `mazeart` command-line tool.
 
-## Встановлення
-
-Спочатку склонуйте репозиторій:
+## Installation
 
 ```bash
 git clone https://github.com/lixvw/mazeart.git
 cd mazeart
-```
-
-**Windows (PowerShell):**
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e .
-```
-
-Якщо PowerShell забороняє запуск скриптів, один раз виконайте:
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-**macOS / Linux (bash, zsh):**
-
-```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
 pip install -e .
 ```
 
-Після встановлення в обох системах працює команда `mazeart --help`.
-Для запуску тестів: `pip install -e ".[dev]"`, потім `pytest`.
+For tests: `pip install -e ".[dev]"` and run `pytest`. For the notebook:
+`pip install -e ".[notebook]"`.
 
-## Використання з командного рядка
-
-Створити лабіринт і GIF його створення:
-
-```powershell
-mazeart generate --width 25 --height 25 --algorithm dfs --seed 1 --output out/maze.png --gif out/generation.gif
-```
-
-Розв'язати лабіринт, зберегти шлях, постер і GIF:
-
-```powershell
-mazeart solve --width 25 --height 25 --algorithm dfs --seed 1 --solver astar --output out/solved.png --poster out/poster.png --gif out/solve.gif
-```
-
-Команда `solve` сама будує лабіринт за тими самими `--width`, `--height`,
-`--algorithm` і `--seed`: однакові параметри дають однаковий лабіринт.
-Усі параметри: `mazeart --help`, `mazeart solve --help`.
-
-| Параметр | Значення за замовчуванням | Що робить |
-|---|---|---|
-| `--width`, `--height` | 25 | розмір у клітинках (мінімум 2) |
-| `--algorithm` | dfs | алгоритм генерації: dfs, prim, kruskal |
-| `--solver` | astar | алгоритм розв'язування: bfs, astar, dijkstra |
-| `--seed` | випадково | число для відтворюваності |
-| `--scale` | 12 | розмір однієї точки в пікселях |
-| `--output` | out/maze.png, out/solved.png | куди зберегти PNG |
-| `--poster` | немає | зберегти постер зі статистикою |
-| `--gif` | немає | зберегти GIF-анімацію |
-
-## Використання в Python
+## Quick start
 
 ```python
 from mazeart.maze import Maze, generate_dfs, solve_astar
 from mazeart.art.render import render_poster
 
 maze = Maze(25, 25)
-generate_dfs(maze, seed=1)       # прибирає стіни, повертає список кроків
-result = solve_astar(maze)       # шлях, відвідані клітинки, кроки, час
+generate_dfs(maze, seed=1)        # carves the maze, returns the list of steps
+result = solve_astar(maze)        # path, visited cells, step count, time
 render_poster(maze, result, algorithm="A*", filename="out/poster.png")
 ```
 
-## Приклади
+Every public function and class has a docstring with runnable examples
+(`pytest --doctest-modules mazeart`).
 
-Лабіринт і розв'язок (шлях змінює колір від старту до фінішу):
+## Command line
 
-| Лабіринт | Розв'язок |
-|---|---|
-| ![Лабіринт](docs/images/maze.png) | ![Розв'язок](docs/images/solved.png) |
-
-Створення лабіринту:
-
-![Генерація](docs/images/generation.gif)
-
-Розв'язування: спочатку заливаються відвідані клітинки, потім малюється шлях:
-
-![Розв'язування](docs/images/solve.gif)
-
-## Ядро лабіринтів (`mazeart.maze`)
-
-Ядро відповідає за структуру лабіринту, його генерацію та розв'язування.
-Усе реалізовано з нуля, без сторонніх алгоритмічних бібліотек (потрібен лише `numpy`).
-
-### Швидкий старт
-
-```python
-from mazeart.maze import Maze, generate_prim, solve_astar
-
-maze = Maze(30, 20)                 # ширина 30, висота 20
-steps = generate_prim(maze, seed=1) # список прибраних стін (для анімації)
-result = solve_astar(maze)          # SolveResult
-
-print(len(result.path), result.steps, result.elapsed)
-arr = maze.to_array()               # numpy-масив для малювання
+```bash
+mazeart generate --width 25 --height 25 --algorithm dfs --seed 1 --output out/maze.png --gif out/generation.gif
+mazeart solve --width 25 --height 25 --algorithm dfs --seed 1 --solver astar --output out/solved.png --poster out/poster.png --gif out/solve.gif
+mazeart image photo.png --algorithm kruskal --width 100 --height 100 --output out/tinted.png
 ```
 
-### Клас Maze
+`solve` rebuilds the maze from the same `--width`, `--height`, `--algorithm` and
+`--seed`, so equal parameters give an equal maze. See `mazeart --help`.
 
-Лабіринт це сітка `width × height`. Спочатку всі стіни на місці, а генератор їх прибирає.
+| Option | Default | Meaning |
+|---|---|---|
+| `--width`, `--height` | 25 (80 for `image`) | size in cells (minimum 2) |
+| `--algorithm` | dfs (prim for `image`) | generator: dfs, prim, kruskal |
+| `--solver` | astar | solver: bfs, astar, dijkstra |
+| `--seed` | random | reproducibility |
+| `--scale` | 12 (8 for `image`) | pixels per array element |
+| `--output` | `out/*.png` | output PNG |
+| `--poster`, `--gif` | none | optional poster / animation |
+| `--invert` | off | (`image` only) invert image brightness |
 
-- Клітинка задається кортежем `(рядок, стовпець)`.
-- `walls[r, c, d]` каже, чи є стіна в клітинці `(r, c)` у напрямку `d`: 0 північ, 1 схід, 2 південь, 3 захід.
-- `start = (0, 0)`, `end = (height - 1, width - 1)`.
-- `neighbors(cell)`: усі сусіди в межах сітки; `open_neighbors(cell)`: лише ті, до яких можна пройти (стіни між ними немає).
-- `remove_wall(a, b)` прибирає стіну між сусідніми клітинками з обох боків; `has_wall(a, b)` перевіряє її наявність.
+## Examples
 
-### Генератори
+| Maze | Solution |
+|---|---|
+| ![Maze](docs/images/maze.png) | ![Solution](docs/images/solved.png) |
 
-Усі три створюють ідеальний лабіринт: між будь-якими двома клітинками існує
-рівно один шлях, циклів немає, а кількість прибраних стін дорівнює `width · height − 1`.
+Generation:
 
-| Генератор | Ідея | Складність | Характер лабіринту |
+![Generation](docs/images/generation.gif)
+
+Solving (visited cells fill in first, then the path is drawn):
+
+![Solving](docs/images/solve.gif)
+
+A worked example on real data (a photograph of ancient coins, benchmark
+measurements) is in [`notebooks/mazeart_demo.ipynb`](notebooks/mazeart_demo.ipynb).
+
+## Maze core (`mazeart.maze`)
+
+Everything is implemented from scratch; only `numpy` is needed.
+
+`Maze(width, height)` is a grid of cells. All walls start in place and a generator
+removes them.
+
+- A cell is a `(row, column)` tuple.
+- `walls[r, c, d]` tells whether cell `(r, c)` has a wall in direction `d`:
+  0 north, 1 east, 2 south, 3 west. `start = (0, 0)`, `end = (height - 1, width - 1)`.
+- `neighbors(cell)` returns all in-grid neighbours; `open_neighbors(cell)` only the
+  reachable ones.
+- `remove_wall(a, b)` / `has_wall(a, b)` modify and inspect a wall between neighbours.
+
+### Generators
+
+All three produce a *perfect* maze: exactly one path between any two cells, no
+loops, `width * height - 1` carved walls.
+
+| Generator | Idea | Complexity | Character |
 |---|---|---|---|
-| `generate_dfs` | іде вглиб і відкочується назад у тупику (стек) | O(n) | довгі звивисті коридори, мало тупиків |
-| `generate_prim` | росте від старту, беручи ребро з межі (купа) | O(n log n) | багато коротких відгалужень |
-| `generate_kruskal` | перебирає всі стіни й прибирає ту, що з'єднує дві незв'язані області (Union-Find) | O(E log E) | багато коротких відгалужень |
+| `generate_dfs` | walk deep, backtrack at dead ends (stack) | O(n) | long winding corridors, few dead ends |
+| `generate_prim` | grow from the start via a frontier heap | O(n log n) | many short branches |
+| `generate_kruskal` | remove a wall if it joins two components (Union-Find) | O(E log E) | many short branches |
 
-Сигнатура однакова: `generate_xxx(maze, weights=None, seed=None)`.
+Signature: `generate_xxx(maze, weights=None, seed=None)`. `weights` is an optional
+`(height, width)` array in 0..1 that biases the carving order; the return value is
+the list of `(cell_a, cell_b)` steps used for animation.
 
-- `seed` робить результат відтворюваним.
-- `weights` (необов'язково): numpy-масив `(height, width)` зі значеннями 0..1. Він зсуває порядок, у якому прибираються стіни, і використовується для лабіринтів із зображення.
-- Повертається список кроків `(клітинка_a, клітинка_b)`: стіни, які прибирали по черзі. З нього робиться анімація створення.
+### Solvers
 
-`UnionFind` (система неперетинних множин) використовує стиснення шляхів та ранги,
-тому перевірка «чи зв'язані дві клітинки» працює майже за O(1).
-
-### Розв'язувачі
-
-| Розв'язувач | Ідея |
+| Solver | Idea |
 |---|---|
-| `solve_bfs` | пошук у ширину: черга, знаходить найкоротший шлях за кількістю кроків |
-| `solve_astar` | як Дейкстра, але з евристикою (манхеттенська відстань до фінішу), тому відвідує менше клітинок |
-| `solve_dijkstra` | пошук за найменшою вартістю; необов'язковий масив `cost` задає ціну входу в клітинку (за замовчуванням 1) |
+| `solve_bfs` | breadth-first search, shortest path by step count |
+| `solve_astar` | Dijkstra plus a Manhattan-distance heuristic, visits fewer cells |
+| `solve_dijkstra` | cheapest path; optional `cost` array gives the entry cost of a cell |
 
-Усі повертають `SolveResult`:
+All return a `SolveResult` with `path`, `visited`, `steps` and `elapsed`.
 
-- `path`: клітинки від старту до фінішу;
-- `visited`: клітинки в порядку відвідування (для анімації пошуку);
-- `steps`: кількість відвіданих клітинок;
-- `elapsed`: час виконання в секундах.
+### The `to_array()` contract
 
-### Контракт to_array()
+`maze.to_array()` returns a `uint8` array of shape `(2*height + 1, 2*width + 1)`
+with `1` = wall and `0` = passage. Cell `(r, c)` is pixel `(2r + 1, 2c + 1)`; the
+passage between two neighbours is the pixel between them. All drawing code works
+on this array.
 
-`maze.to_array()` перетворює лабіринт на піксельний масив, з яким працюють модулі
-малювання й лабіринту із зображення:
+## Image tools (`mazeart.art`)
 
-- тип `numpy.uint8`, розмір `(2 · height + 1, 2 · width + 1)`;
-- `1` = стіна, `0` = прохід;
-- клітинка `(r, c)` лежить у пікселі `(2r + 1, 2c + 1)`, а прохід між сусідніми клітинками це піксель між ними;
-- старт у пікселі `(1, 1)`, фініш у `(2 · height − 1, 2 · width − 1)`.
+`filters.py` implements grayscale (0.299 R + 0.587 G + 0.114 B), block-mean resize,
+pixel art, mosaic and ASCII art in pure numpy. `image_to_weights(image, maze)`
+converts a picture into generator weights: grayscale, centre crop to the maze
+aspect ratio, block-mean downscale, contrast stretch, optional inversion. A smaller
+weight means the wall is removed earlier.
 
-### Тести ядра
+`color_by_order(maze, steps)` colours passages by the step at which they were carved
+(early dark, late bright), so the picture shows through the maze itself:
 
-`pytest` перевіряє, що генератори створюють ідеальний лабіринт
-(`width · height − 1` прибраних стін), що всі розв'язувачі знаходять шлях
-однакової довжини від старту до фінішу, а також розмір і межі `to_array()`.
+![Colour by order](docs/images/color_order.png)
 
-## Фільтри та ваги з картинки (`mazeart.art`)
+The `image` command (and `mazeart.art.tint.image_maze`) tints the passages with the
+picture's brightness while the walls stay dark:
 
-Модуль перетворює картинку на масив `weights`, який передається в генератор:
-`generate_xxx(maze, weights=weights)`.
-
-### Фільтри (`mazeart.art.filters`)
-
-Усі фільтри написані з нуля на numpy, без готових фільтрів Pillow, OpenCV чи scipy.
-Вхід і вихід: масив `uint8` (`(H, W)` або `(H, W, 3)`).
-
-| Функція | Що робить |
+| Normal | Inverted |
 |---|---|
-| `to_gray` | градації сірого за формулою яскравості 0.299 R + 0.587 G + 0.114 B |
-| `resize_mean` | зміна розміру усередненням блоків |
-| `pixelate` | піксель-арт: кожен блок заливається своїм середнім кольором |
-| `mosaic` | піксель-арт із темними швами між плитками |
-| `to_ascii` | ASCII-арт: яскравість замінюється символом зі шкали |
+| ![](docs/image_maze_prim.png) | ![](docs/image_maze_inv.png) |
 
-### Ваги з картинки (`mazeart.art.image_maze`)
+Findings from `scripts/demo_image_maze.py` (80x80 maze), correlation between a
+cell's weight and its opening order:
 
-`image_to_weights(image, maze, invert=False)` виконує кроки:
-
-1. читає файл (Pillow лише для читання), прозорі ділянки стають білими;
-2. переводить у сірий;
-3. обрізає по центру до пропорцій лабіринту, щоб картинка не розтягувалась;
-4. зменшує до `(maze.height, maze.width)` усередненням блоків;
-5. розтягує контраст на діапазон 0..1;
-6. за потреби інвертує.
-
-Менша вага означає, що стіну прибирають раніше.
-
-### Експеримент: який алгоритм і чи інвертувати
-
-Для кожного алгоритму порівняно кореляцію між вагою клітинки і порядком її відкриття
-(`scripts/demo_image_maze.py`, лабіринт 80×80):
-
-| Алгоритм | `invert=False` | `invert=True` |
+| Algorithm | `invert=False` | `invert=True` |
 |---|---|---|
 | DFS | 0.25 | 0.01 |
 | Prim | 0.69 | 0.78 |
 | Kruskal | 0.53 | 0.50 |
 
-Висновки:
+DFS almost ignores the weights, Kruskal gives the cleanest silhouette, and `invert`
+only mirrors which regions open first.
 
-- Картинка проступає найкраще в Kruskal і Prim. DFS іде вглиб і майже ігнорує ваги.
-- `invert` лише дзеркально міняє, які ділянки (темні чи світлі) відкриваються першими.
-  Чіткість зображення від нього майже не залежить, тому за замовчуванням `invert=False`.
-- Вищу кореляцію має Prim, але частково через те, що він росте від кута старту.
-  Найчистіший силует дає Kruskal.
-- Вигляд у самому чорно-білому лабіринті не змінюється, бо в ідеальному лабіринті
-  кількість стін завжди однакова. Зображення видно на картинці порядку відкриття.
+## Algorithm comparison
 
-### Кольоровий лабіринт за кроком генерації (`mazeart.art.order_color`)
+Produced by `mazeart.maze.benchmark` (one run per measurement, `seed=1`); charts
+come from `python -m mazeart.art.charts`.
 
-`color_by_order(maze, steps)` фарбує проходи за номером кроку генерації:
-ранні кроки темні, пізні світлі, стіни лишаються стінами. Так зображення
-проступає в самому лабіринті. Демо: `python scripts/demo_color_order.py`.
+![Generators](docs/images/benchmark_generators.png)
 
-![Кольоровий лабіринт](docs/images/color_order.png)
+![Solvers](docs/images/benchmark_solvers.png)
 
-## Порівняння алгоритмів
+100x100 maze:
 
-Порівняння зроблено модулем `mazeart.maze.benchmark` (кожен замір виконано
-один раз, `seed=1`). Графіки будує `python -m mazeart.art.charts`.
-
-![Генератори](docs/images/benchmark_generators.png)
-
-![Розв'язувачі](docs/images/benchmark_solvers.png)
-
-Лабіринт 100×100:
-
-| Генератор | Час, с | Глухих кутів |
+| Generator | Time, s | Dead ends |
 |---|---|---|
 | DFS | 0.0393 | 1012 |
 | Prim | 0.0657 | 3084 |
 | Kruskal | 0.0539 | 3089 |
 
-Розв'язування лабіринту 100×100, створеного Kruskal:
+Solving a 100x100 Kruskal maze:
 
-| Розв'язувач | Відвідано клітинок | Час, с |
+| Solver | Visited cells | Time, s |
 |---|---|---|
 | BFS | 8707 | 0.0139 |
 | A* | 4842 | 0.0120 |
 | Dijkstra | 8717 | 0.0202 |
 
-Висновки:
+DFS yields about three times fewer dead ends and the longest solution path. A*
+visits clearly fewer cells than BFS and Dijkstra on branching mazes; BFS and
+Dijkstra visit nearly the same number because every step costs 1. Timings depend on
+the machine; visited-cell and dead-end counts are deterministic for a fixed seed.
 
-- DFS дає довгі звивисті коридори: глухих кутів утричі менше, ніж у Prim і
-  Kruskal, а шлях від старту до фінішу найдовший (2241 клітинка проти 411 і 307).
-- A* відвідує помітно менше клітинок, ніж BFS і Dijkstra: у лабіринті Kruskal
-  майже вдвічі менше. У DFS-лабіринті виграш майже непомітний (4526 проти 4621),
-  бо там мало розгалужень.
-- BFS і Dijkstra відвідують майже однакову кількість клітинок, бо всі кроки
-  мають однакову вартість. Dijkstra повільніший, ймовірно через додаткові
-  витрати на чергу з пріоритетами.
-- Час одного запуску залежить від комп'ютера й змінюється від запуску до
-  запуску (кожен замір виконано один раз), тому таблиці й графіки можуть
-  трохи відрізнятися за часом. Кількість відвіданих клітинок і глухих кутів
-  при тому самому `seed` завжди однакова, тож порівнювати алгоритми надійніше
-  саме за цими числами.
-
-## Як це працює
-
-`maze.to_array()` повертає масив розміром `(2*height+1, 2*width+1)`, де
-`1` це стіна, а `0` прохід. Клітинка `(r, c)` лежить у пікселі `(2r+1, 2c+1)`,
-а між двома сусідніми клітинками є піксель-«міст». Усі функції малювання
-працюють саме з цим масивом.
-
-## Структура проєкту
+## Project structure
 
 ```text
 mazeart/
-  maze/
-    grid.py          клас Maze, to_array()
-    generators.py    DFS, Prim, Kruskal
-    solvers.py       BFS, A*, Dijkstra
-    benchmark.py     порівняння алгоритмів
-  art/
-    render.py        PNG, шлях градієнтом, постер
-    animate.py       GIF створення лабіринту
-    solve_anim.py    GIF розв'язування
-    charts.py        графіки порівняння алгоритмів
-    filters.py       фільтри зображень (numpy)
-    image_maze.py    лабіринт із зображення
-    tint.py          розфарбовування лабіринту за яскравістю зображення
-    order_color.py   розфарбовування проходів за номером кроку генерації
-  cli.py             командний рядок
-scripts/
-  demo_filters.py      демо фільтрів
-  demo_image_maze.py   демо лабіринту із зображення
-  demo_color_order.py  демо впорядкування кольорів
-tests/               тести pytest
-docs/images/         картинки для README
+  LICENSE
+  README.md
+  SPEC.md              requirements and code-style specification
+  pyproject.toml
+  mazeart/
+    __init__.py
+    cli.py             command line
+    maze/              grid.py, generators.py, solvers.py, benchmark.py
+    art/               render.py, animate.py, solve_anim.py, charts.py,
+                       filters.py, image_maze.py, tint.py, order_color.py
+  tests/               pytest suite
+  scripts/             demo scripts
+  notebooks/           mazeart_demo.ipynb (real-data example)
+  docs/                images, sample data, prompts.md (AI interaction history)
 ```
 
-## Тести
+## Development process
 
-```powershell
-pytest -v
-```
+The package was designed by the team and generated with a coding agent following
+spec-driven development: [`SPEC.md`](SPEC.md) holds the requirements and style
+rules, and [`docs/prompts.md`](docs/prompts.md) records the prompts and the
+corrections made by the agent.
 
-## Бібліотеки
-
-numpy, Pillow, matplotlib, pytest.
-
-## Лабіринт із зображення: ідея та CLI
-
-Команда `mazeart image` будує лабіринт і розфарбовує проходи за яскравістю зображення:
-стіни лишаються темними, а прохід має відтінок відповідної ділянки картинки.
+## Tests
 
 ```bash
-mazeart image photo.png --output out/tinted.png
-mazeart image photo.png --algorithm kruskal --invert --width 100 --height 100
+pytest -v
+pytest --doctest-modules mazeart
 ```
 
-| Звичайний | Інверсія |
-|---|---|
-| ![](docs/image_maze_prim.png) | ![](docs/image_maze_inv.png) |
+## Dependencies
 
-### Чому не лише `weights`
-Параметр `weights` зсуває порядок, у якому генератор прибирає стіни. Зображення добре видно
-на карті порядку приєднання клітинок (Прим, Краскал):
+numpy, Pillow, matplotlib (runtime); pytest (development); jupyter (optional, for
+the notebook).
 
-![](docs/image_order_prim.png)
+## License
 
-Але лабіринт завжди ідеальний: він з'єднує всі клітинки, тому за самими стінами зображення
-не видно. Тому проходи додатково фарбуються за яскравістю картинки. У DFS коло майже не
-проступає на карті порядку, бо він обирає лише серед найближчих сусідів.
+MIT, see [LICENSE](LICENSE). The sample image `docs/data/coins.png` is a photograph of
+ancient coins distributed with scikit-image (public domain, Wikimedia Commons).
