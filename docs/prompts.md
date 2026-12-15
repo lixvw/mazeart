@@ -127,9 +127,6 @@ Each commit is one agent iteration followed by the team's review.
 | `85bb0a5` | grid and generators had no argument checks and Ukrainian docstrings | added `TypeError`/`ValueError` validation and English docstrings with examples |
 | compliance pass | public objects without docstring examples, no argument checks in solvers, benchmark and image modules, no notebook | added docstrings with doctests, shared validation helpers, `tests/test_validation_extra.py` and the demo notebook |
 
-> TEAM: if you still have any real chat fragments with the agent (even partial),
-> paste them verbatim here, under the matching module in section 2, and mark them
-> "original". Real fragments are always better than reconstructions.
 
 ## 5. Final compliance pass (Claude)
 
