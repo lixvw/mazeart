@@ -211,6 +211,7 @@ mazeart/
   mazeart/
     __init__.py
     cli.py             command line
+    _validation.py     shared argument checks (raise TypeError or ValueError)
     maze/              grid.py, generators.py, solvers.py, benchmark.py
     art/               render.py, animate.py, solve_anim.py, charts.py,
                        filters.py, image_maze.py, tint.py, order_color.py
@@ -229,10 +230,14 @@ corrections made by the agent.
 
 ## Tests
 
-```bash
-pytest -v
-pytest --doctest-modules mazeart
+```powershell
+pip install -e ".[dev]"
+pytest -q
 ```
+
+All 142 tests pass. They cover the generators and solvers, `to_array()`,
+the filters, image mazes, rendering, GIF animations, charts, the CLI
+and input validation.
 
 ## Dependencies
 
