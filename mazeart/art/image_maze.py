@@ -1,4 +1,4 @@
-"""Перетворення картинки на ваги для генераторів лабіринтів."""
+"""Turn a picture into per-cell weights that steer maze generators."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,12 +8,31 @@ from PIL import Image, UnidentifiedImageError
 
 from mazeart.maze import Maze
 from .filters import resize_mean, to_gray
+from mazeart._validation import check_array, check_bool, check_int, check_rows, check_seed, check_sizes
 
 
 def load_image(path: str | Path) -> np.ndarray:
-    """Читає файл і повертає масив uint8 форми (H, W, 3) у форматі RGB.
+    """Read an image file as an RGB ``uint8`` array; transparency becomes white.
 
-    Прозорі ділянки (PNG з альфа-каналом) стають білими.
+    Args:
+        path (str | pathlib.Path): Image file.
+
+    Returns:
+        numpy.ndarray: Array of shape ``(H, W, 3)``.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the file is not a readable image.
+
+    Examples:
+        >>> import tempfile, pathlib
+        >>> from PIL import Image
+        >>> from mazeart.art.image_maze import load_image
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = pathlib.Path(tmp) / "a.png"
+        ...     Image.new("RGB", (4, 3), (10, 20, 30)).save(p)
+        ...     load_image(p).shape
+        (3, 4, 3)
     """
     path = Path(path)
     if not path.is_file():
@@ -31,7 +50,29 @@ def load_image(path: str | Path) -> np.ndarray:
 
 
 def crop_to_aspect(img: np.ndarray, width: int, height: int) -> np.ndarray:
-    """Обрізає зображення по центру до співвідношення сторін width:height."""
+    """Center-crop an image to the aspect ratio ``width : height``.
+
+    Args:
+        img (numpy.ndarray): Array ``(H, W[, C])``.
+        width (int): Target aspect numerator.
+        height (int): Target aspect denominator.
+
+    Returns:
+        numpy.ndarray: Cropped view of ``img``.
+
+    Raises:
+        TypeError: If ``img`` is not an array or the sizes are not integers.
+        ValueError: If ``img`` is empty or a size is below 1.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.image_maze import crop_to_aspect
+        >>> crop_to_aspect(np.zeros((4, 8)), 1, 1).shape
+        (4, 4)
+    """
+    check_array(img, "img", ndim=(2, 3))
+    check_int(width, "width", minimum=1)
+    check_int(height, "height", minimum=1)
     h, w = img.shape[:2]
     if w * height > h * width:
         # картинка ширша, ніж потрібно: обрізаємо з боків
@@ -45,7 +86,25 @@ def crop_to_aspect(img: np.ndarray, width: int, height: int) -> np.ndarray:
 
 
 def stretch_contrast(values: np.ndarray) -> np.ndarray:
-    """Розтягує значення на діапазон 0..1: мінімум -> 0, максимум -> 1."""
+    """Linearly rescale values to 0..1 (minimum to 0, maximum to 1).
+
+    Args:
+        values (numpy.ndarray): Any numeric array.
+
+    Returns:
+        numpy.ndarray: ``float64`` array; all zeros if the input is constant.
+
+    Raises:
+        TypeError: If ``values`` is not a numeric numpy array.
+        ValueError: If ``values`` is empty.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.art.image_maze import stretch_contrast
+        >>> stretch_contrast(np.array([2.0, 4.0, 6.0])).tolist()
+        [0.0, 0.5, 1.0]
+    """
+    check_array(values, "values")
     lo = values.min()
     hi = values.max()
     if hi - lo < 1e-9:
@@ -58,12 +117,34 @@ def image_to_weights(
     maze: Maze,
     invert: bool = False,
 ) -> np.ndarray:
-    """Повертає масив weights форми (maze.height, maze.width), значення 0..1.
+    """Convert an image into generator weights for a maze.
 
-    image: шлях до файлу або готовий масив (H, W) / (H, W, 3) / (H, W, 4).
-    invert: False: темні ділянки отримують малі ваги; True: навпаки.
-    У генераторах менша вага означає, що стіну прибирають раніше.
+    Args:
+        image (str | pathlib.Path | numpy.ndarray): File path or array
+            ``(H, W)`` / ``(H, W, 3)`` / ``(H, W, 4)``.
+        maze (Maze): Maze whose size defines the output shape.
+        invert (bool): False gives dark areas small weights; True the opposite.
+            Smaller weights make generators carve those cells earlier.
+
+    Returns:
+        numpy.ndarray: Array ``(maze.height, maze.width)`` with values in 0..1.
+
+    Raises:
+        TypeError: If ``maze``, ``image`` or ``invert`` has the wrong type.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mazeart.maze import Maze
+        >>> from mazeart.art.image_maze import image_to_weights
+        >>> img = np.array([[0, 255], [255, 0]], dtype=np.uint8)
+        >>> image_to_weights(img, Maze(2, 2)).tolist()
+        [[0.0, 1.0], [1.0, 0.0]]
     """
+    if not isinstance(maze, Maze):
+        raise TypeError(f"maze must be a Maze, got {type(maze).__name__}")
+    check_bool(invert, "invert")
+    if not isinstance(image, (str, Path, np.ndarray)):
+        raise TypeError(f"image must be a path or an array, got {type(image).__name__}")
     if isinstance(image, (str, Path)):
         img = load_image(image)
     else:

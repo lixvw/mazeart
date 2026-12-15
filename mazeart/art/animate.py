@@ -17,10 +17,7 @@ HIGHLIGHT_COLOR = PATH_START_COLOR  # колір підсвітки останн
 
 
 def _frame_indices(total: int, max_frames: int) -> list[int]:
-    """Номери кроків, після яких робимо кадр (не більше max_frames штук).
-
-    Останній крок завжди включено, щоб анімація закінчувалась готовим лабіринтом.
-    """
+    """Choose at most ``max_frames`` step indices to render, always including the last."""
     stride = math.ceil(total / max_frames)       # кожен stride-й крок
     indices = list(range(stride - 1, total, stride))
     if indices[-1] != total - 1:
@@ -29,17 +26,14 @@ def _frame_indices(total: int, max_frames: int) -> list[int]:
 
 
 def _initial_grid(width: int, height: int) -> np.ndarray:
-    """Піксельний масив «сітки»: усі клітинки відкриті, усі стіни на місці."""
+    """Return the starting pixel grid: all cells open, all walls present."""
     arr = np.ones((2 * height + 1, 2 * width + 1), dtype=np.uint8)
     arr[1::2, 1::2] = 0   # непарні рядки й стовпці це клітинки
     return arr
 
 
 def _open_bridge(arr: np.ndarray, a: Cell, b: Cell) -> tuple[int, int]:
-    """Прибирає стіну між сусідніми клітинками a і b у масиві arr.
-
-    Повертає піксель, який став проходом.
-    """
+    """Open the wall pixel between adjacent cells ``a`` and ``b`` and return its position."""
     height = (arr.shape[0] - 1) // 2
     width = (arr.shape[1] - 1) // 2
     for r, c in (a, b):
@@ -54,7 +48,7 @@ def _open_bridge(arr: np.ndarray, a: Cell, b: Cell) -> tuple[int, int]:
 
 def _render_frame(arr: np.ndarray, scale: int,
                   highlight: list[tuple[int, int]]) -> Image.Image:
-    """Один кадр: лабіринт із масиву + підсвічені пікселі."""
+    """Render one animation frame with the given pixels highlighted."""
     rgb = np.array(array_to_image(arr, scale=1))
     for r, c in highlight:
         rgb[r, c] = HIGHLIGHT_COLOR
@@ -71,13 +65,33 @@ def animate_generation(
     frame_ms: int = 60,
     last_frame_ms: int = 1500,
 ) -> Path:
-    """Зберігає GIF, у якому лабіринт «вирізається» крок за кроком.
+    """Save a GIF showing the maze being carved step by step.
 
-    maze: лабіринт (з нього беремо лише ширину й висоту).
-    steps: список кроків від generate_xxx.
-    max_frames: максимум кадрів (не рахуючи початкової сітки).
-    frame_ms: тривалість кадру в мілісекундах.
-    last_frame_ms: скільки показувати готовий лабіринт наприкінці.
+    Args:
+        maze (Maze): Maze whose size is used.
+        steps (list[tuple[Cell, Cell]]): Steps returned by a ``generate_*`` function.
+        filename (str | pathlib.Path): Output path ending in ``.gif``.
+        scale (int): Pixels per array element.
+        max_frames (int): Maximum number of frames (initial grid excluded).
+        frame_ms (int): Frame duration in milliseconds.
+        last_frame_ms (int): Duration of the final frame in milliseconds.
+
+    Returns:
+        pathlib.Path: The path written.
+
+    Raises:
+        ValueError: If the extension is not ``.gif``, ``steps`` is empty, or
+            ``max_frames`` / ``scale`` is smaller than 1.
+
+    Examples:
+        >>> import tempfile, pathlib
+        >>> from mazeart.maze import Maze, generate_dfs
+        >>> from mazeart.art.animate import animate_generation
+        >>> maze = Maze(4, 4)
+        >>> steps = generate_dfs(maze, seed=1)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     animate_generation(maze, steps, pathlib.Path(tmp) / "g.gif", scale=4).exists()
+        True
     """
     path = Path(filename)
     if path.suffix.lower() != ".gif":

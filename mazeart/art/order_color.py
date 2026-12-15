@@ -1,4 +1,4 @@
-"""Розфарбовування проходів лабіринту за номером кроку генерації."""
+"""Colour maze passages by the step at which they were carved."""
 from __future__ import annotations
 
 import numpy as np
@@ -21,10 +21,29 @@ def color_by_order(
     early_color: Color = EARLY,
     late_color: Color = LATE,
 ) -> Image.Image:
-    """Малює лабіринт, де прохід має колір залежно від кроку, на якому його відкрили.
+    """Draw a maze whose passages are coloured by generation order.
 
-    steps: список (a, b), який повернув generate_xxx.
-    Ранні кроки мають early_color, пізні late_color, стіни wall_color.
+    Args:
+        maze (Maze): A generated maze.
+        steps (list[tuple[Cell, Cell]]): Steps returned by a ``generate_*`` function.
+        scale (int): Pixels per array element.
+        wall_color (tuple[int, int, int]): RGB colour of walls.
+        early_color (tuple[int, int, int]): RGB colour of the first step.
+        late_color (tuple[int, int, int]): RGB colour of the last step.
+
+    Returns:
+        PIL.Image.Image: The rendered image.
+
+    Raises:
+        ValueError: If ``steps`` is empty or ``scale`` is smaller than 1.
+
+    Examples:
+        >>> from mazeart.maze import Maze, generate_dfs
+        >>> from mazeart.art.order_color import color_by_order
+        >>> maze = Maze(4, 4)
+        >>> steps = generate_dfs(maze, seed=1)
+        >>> color_by_order(maze, steps, scale=2).size
+        (18, 18)
     """
     if len(steps) == 0:
         raise ValueError("Список кроків порожній, фарбувати нічого")
