@@ -47,7 +47,7 @@ the list of removed walls. Solvers return a `SolveResult` (`path`, `visited`, `s
 
 - **Input validation.** Every public function and method checks its arguments and raises
   `TypeError` for a wrong type and `ValueError` for a wrong value (for example, a maze
-  size below 2, an unknown algorithm name, an array of the wrong shape).
+  size below 1, an unknown algorithm name, an array of the wrong shape).
 - **Docstrings.** Every public class, method and function has a complete Google-style
   docstring (summary, `Args`, `Returns`, `Raises`) with an `Example` that can be run.
   Private helpers have a one-line docstring.
